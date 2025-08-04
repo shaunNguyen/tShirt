@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công Cụ Gợi Ý Đồng Phục Thông Minh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals & Muted Blue -->
+    <!-- Application Structure Plan: Tôi đã thiết kế ứng dụng theo cấu trúc từng bước (wizard) để hướng dẫn người dùng qua một quy trình tư vấn logic. Cấu trúc này chia nhỏ các quyết định phức tạp thành các phần dễ quản lý: 1. Mục đích & Môi trường, 2. Phong cách & Thương hiệu, 3. Kiểu dáng & Màu sắc, 4. Ngân sách & Yêu cầu khác. Việc này giúp thu thập thông tin một cách có hệ thống, tránh gây quá tải cho người dùng và cho phép công cụ đề xuất đưa ra gợi ý chính xác hơn. Luồng tương tác này được chọn vì nó mô phỏng một buổi tư vấn thực tế, tăng sự tin tưởng và dễ sử dụng. -->
+    <!-- Visualization & Content Choices: Thông tin từ báo cáo được chuyển thành các câu hỏi trắc nghiệm tương tác. Mục tiêu là thu thập dữ liệu đầu vào cho công cụ đề xuất. Kết quả cuối cùng (3 thiết kế, 3 màu, 2 chất liệu) được trình bày dưới dạng các thẻ (card) trực quan, sử dụng HTML/Tailwind. Mỗi thẻ cung cấp thông tin chi tiết về ưu/nhược điểm, giúp người dùng so sánh và đưa ra quyết định. Đặc biệt, các gợi ý kiểu dáng áo giờ đây có hình ảnh minh họa (placeholder) để tăng tính trực quan. Lựa chọn này tập trung vào việc cung cấp thông tin rõ ràng, hữu ích thay vì trực quan hóa dữ liệu phức tạp, phù hợp với mục tiêu của ứng dụng. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #F8F7F4;
+        }
+        .question-card {
+            transition: all 0.3s ease-in-out;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .option-btn.selected {
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-weight: 600;
+        }
+        .result-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-4xl">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Công Cụ Gợi Ý Đồng Phục Thông Minh</h1>
+            <p class="text-lg text-gray-600">Trả lời vài câu hỏi để nhận gợi ý phù hợp nhất cho bạn!</p>
+        </header>
+
+        <main id="wizard">
+            <div id="progress-bar" class="w-full bg-gray-200 rounded-full h-2.5 mb-8">
+                <div class="bg-blue-600 h-2.5 rounded-full progress-bar-fill" style="width: 0%"></div>
+            </div>
+
+            <div id="steps-container">
+                <!-- Steps will be dynamically inserted here -->
+            </div>
+            
+            <div id="navigation-buttons" class="flex justify-between mt-8">
+                <button id="prev-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-6 rounded-lg transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed">Quay lại</button>
+                <button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-300">Tiếp theo</button>
+            </div>
+        </main>
+
+        <section id="results-container" class="hidden">
+             <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-900">Đây là gợi ý dành cho bạn!</h2>
+                <p class="text-lg text-gray-600 mt-2">Dựa trên câu trả lời của bạn, chúng tôi đề xuất các lựa chọn sau:</p>
+                <p class="text-sm text-gray-500 mt-1">Lưu ý: Hình ảnh kiểu dáng là minh họa. Bạn có thể thay thế bằng hình ảnh sản phẩm thực tế của mình.</p>
+            </div>
+            <div id="results-content" class="space-y-12">
+                <!-- Results will be dynamically inserted here -->
+            </div>
+             <div class="text-center mt-12">
+                <button id="restart-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-colors duration-300 text-lg">Làm lại từ đầu</button>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const App = {
+                currentStep: 0,
+                userAnswers: {},
+                
+                database: {
+                    fabrics: [
+                        { id: 'cotton_100', name: 'Cotton 100%', description: 'Mềm mại, thấm hút mồ hôi tốt, thoáng mát. Phù hợp cho môi trường văn phòng, đồng phục cao cấp.', pros: ['Thoáng mát', 'Thấm hút tốt', 'An toàn cho da'], cons: ['Giá cao', 'Dễ nhăn'], score: 0 },
+                        { id: 'cvc', name: 'Vải CVC (65% Cotton)', description: 'Cân bằng giữa sự mềm mại và độ bền. Ít nhăn, giá hợp lý. Lựa chọn phổ biến cho đồng phục công ty.', pros: ['Mềm mại', 'Ít nhăn', 'Giá hợp lý'], cons: ['Có thể xù lông nhẹ'], score: 0 },
+                        { id: 'tc', name: 'Vải TC (35% Cotton)', description: 'Bền, giữ form tốt, giá rẻ. Phù hợp cho đồng phục số lượng lớn, sự kiện.', pros: ['Bền', 'Giữ form', 'Giá rẻ'], cons: ['Ít thấm hút mồ hôi'], score: 0 },
+                        { id: 'poly', name: 'Polyester (PE)', description: 'Rất bền, không nhăn, không bám bẩn. Thích hợp cho môi trường lao động, áo khoác.', pros: ['Siêu bền', 'Không nhăn', 'Giá rất rẻ'], cons: ['Nóng, không thấm hút'], score: 0 },
+                        { id: 'ca_sau_65', name: 'Vải Cá Sấu 65% Cotton', description: 'Vải chuyên dụng cho áo Polo. Dày dặn, đứng form, thấm hút tốt. Lựa chọn hàng đầu cho đồng phục doanh nghiệp.', pros: ['Đứng form Polo', 'Thoải mái', 'Sang trọng'], cons: ['Giá khá cao'], score: 0 },
+                        { id: 'vai_me', name: 'Vải Mè (Thun Mè)', description: 'Siêu thoáng khí, nhẹ, nhanh khô. Lý tưởng cho đồng phục thể thao, hoạt động ngoài trời.', pros: ['Thoáng khí', 'Nhanh khô', 'In chuyển nhiệt đẹp'], cons: ['Không thấm hút'], score: 0 },
+                        { id: 'cafe', name: 'Vải Cá Sấu Cafe', description: 'Công nghệ mới từ bã cafe. Siêu nhẹ, siêu mát, khử mùi tốt, chống tia UV.', pros: ['Khử mùi', 'Chống UV', 'Thân thiện môi trường'], cons: ['Giá rất cao'], score: 0 },
+                    ],
+                    designs: [
+                        { id: 'polo', name: 'Áo Polo (có cổ)', description: 'Phong cách lịch sự, chuyên nghiệp. Phù hợp cho môi trường công sở, gặp gỡ khách hàng.', score: 0, imageUrl: 'https://placehold.co/150x150/e0e7ff/1e40af?text=Ao+Polo' },
+                        { id: 'tshirt', name: 'Áo T-shirt (cổ tròn)', description: 'Trẻ trung, năng động và thoải mái. Phù hợp cho đội nhóm, sự kiện, mặc hàng ngày.', score: 0, imageUrl: 'https://placehold.co/150x150/dbeafe/1e40af?text=Ao+T-shirt' },
+                        { id: 'tay_lo', name: 'Áo Thun Tay Lỡ', description: 'Phong cách hiện đại, unisex, dễ phối đồ. Được các local brand và giới trẻ ưa chuộng.', score: 0, imageUrl: 'https://placehold.co/150x150/bfdbfe/1e40af?text=Ao+Tay+Lo' },
+                        { id: 'oversized', name: 'Áo Thun Oversized', description: 'Kiểu dáng rộng rãi, cá tính, mang lại sự thoải mái tối đa. Phong cách streetwear.', score: 0, imageUrl: 'https://placehold.co/150x150/93c5fd/1e40af?text=Ao+Oversized' },
+                        { id: 'so_mi', name: 'Áo Sơ mi Cổ Đức', description: 'Lựa chọn trang trọng, chuyên nghiệp nhất cho môi trường văn phòng, hội nghị.', score: 0, imageUrl: 'https://placehold.co/150x150/60a5fa/1e40af?text=Ao+So+Mi' },
+                    ],
+                    colors: [
+                        { id: 'xanh_navy', name: 'Xanh Navy', group: 'professional', description: 'Tạo cảm giác tin cậy, chuyên nghiệp, uy tín.', score: 0 },
+                        { id: 'xam', name: 'Xám Lông Chuột', group: 'professional', description: 'Màu trung tính, lịch sự, dễ phối hợp và sạch sẽ.', score: 0 },
+                        { id: 'den', name: 'Đen', group: 'professional', description: 'Mạnh mẽ, quyền lực và không bao giờ lỗi mốt.', score: 0 },
+                        { id: 'trang', name: 'Trắng', group: 'professional', description: 'Tinh khôi, chuyên nghiệp, dễ dàng làm nổi bật logo.', score: 0 },
+                        { id: 'do', name: 'Đỏ Tươi', group: 'energetic', description: 'Năng động, nhiệt huyết, thu hút sự chú ý.', score: 0 },
+                        { id: 'cam', name: 'Cam', group: 'energetic', description: 'Trẻ trung, sáng tạo và tràn đầy năng lượng.', score: 0 },
+                        { id: 'vang', name: 'Vàng', group: 'energetic', description: 'Tươi mới, lạc quan, nổi bật.', score: 0 },
+                        { id: 'xanh_la', name: 'Xanh Lá Cây', group: 'friendly', description: 'Gần gũi, thân thiện, liên quan đến thiên nhiên.', score: 0 },
+                        { id: 'xanh_da_troi', name: 'Xanh Da Trời', group: 'friendly', description: 'Hòa bình, nhẹ nhàng, tạo cảm giác tin tưởng.', score: 0 },
+                    ]
+                },
+
+                questions: [
+                    {
+                        id: 'muc_dich',
+                        title: 'Mục đích chính của đồng phục là gì?',
+                        options: [
+                            { text: 'Xây dựng hình ảnh thương hiệu chuyên nghiệp', value: 'thuong_hieu' },
+                            { text: 'Nâng cao tinh thần đoàn kết nhân viên', value: 'doan_ket' },
+                            { text: 'Đảm bảo an toàn/chức năng làm việc', value: 'an_toan' },
+                            { text: 'Quảng bá sự kiện/chiến dịch', value: 'su_kien' },
+                        ]
+                    },
+                    {
+                        id: 'doi_tuong',
+                        title: 'Ai sẽ là người mặc đồng phục chính?',
+                        options: [
+                            { text: 'Nhân viên văn phòng', value: 'van_phong' },
+                            { text: 'Công nhân sản xuất/kỹ thuật', value: 'cong_nhan' },
+                            { text: 'Nhân viên phục vụ/bán lẻ', value: 'phuc_vu' },
+                            { text: 'Đội nhóm thể thao/sự kiện', value: 'the_thao' },
+                        ]
+                    },
+                    {
+                        id: 'moi_truong',
+                        title: 'Đồng phục sẽ được mặc chủ yếu trong môi trường nào?',
+                        options: [
+                            { text: 'Trong nhà, có điều hòa', value: 'trong_nha_lanh' },
+                            { text: 'Trong nhà, không điều hòa (nóng/ẩm)', value: 'trong_nha_nong' },
+                            { text: 'Ngoài trời, khí hậu nóng', value: 'ngoai_troi_nong' },
+                            { text: 'Môi trường yêu cầu an toàn đặc biệt', value: 'an_toan_db' },
+                        ]
+                    },
+                    {
+                        id: 'phong_cach',
+                        title: 'Bạn mong muốn phong cách tổng thể của đồng phục như thế nào?',
+                        options: [
+                            { text: 'Chuyên nghiệp, lịch sự', value: 'chuyen_nghiep' },
+                            { text: 'Năng động, thể thao', value: 'nang_dong' },
+                            { text: 'Trẻ trung, hiện đại', value: 'tre_trung' },
+                            { text: 'Thân thiện, gần gũi', value: 'than_thien' },
+                        ]
+                    },
+                    {
+                        id: 'kieu_ao', // New question
+                        title: 'Bạn muốn kiểu áo đồng phục nào?',
+                        options: [
+                            { text: 'Áo Polo (có cổ)', value: 'polo' },
+                            { text: 'Áo T-shirt (cổ tròn)', value: 'tshirt' },
+                            { text: 'Áo Thun Tay Lỡ', value: 'tay_lo' },
+                            { text: 'Áo Thun Oversized', value: 'oversized' },
+                            { text: 'Áo Sơ mi Cổ Đức', value: 'so_mi' },
+                        ]
+                    },
+                    {
+                        id: 'mau_sac_yeu_thich', // New question
+                        title: 'Bạn có màu sắc yêu thích nào cho đồng phục không?',
+                        options: [
+                            { text: 'Xanh Navy', value: 'xanh_navy' },
+                            { text: 'Xám Lông Chuột', value: 'xam' },
+                            { text: 'Đen', value: 'den' },
+                            { text: 'Trắng', value: 'trang' },
+                            { text: 'Đỏ Tươi', value: 'do' },
+                            { text: 'Cam', value: 'cam' },
+                            { text: 'Vàng', value: 'vang' },
+                            { text: 'Xanh Lá Cây', value: 'xanh_la' },
+                            { text: 'Xanh Da Trời', value: 'xanh_da_troi' },
+                            { text: 'Không có màu cụ thể', value: 'none' }
+                        ]
+                    },
+                    {
+                        id: 'ngan_sach',
+                        title: 'Ngân sách ước tính cho mỗi áo là bao nhiêu?',
+                        options: [
+                            { text: 'Tiết kiệm (Dưới 150.000đ)', value: 'tiet_kiem' },
+                            { text: 'Phổ thông (150.000đ - 250.000đ)', value: 'pho_thong' },
+                            { text: 'Cao cấp (Trên 250.000đ)', value: 'cao_cap' },
+                        ]
+                    },
+                    {
+                        id: 'uu_tien',
+                        title: 'Yếu tố nào bạn ưu tiên nhất?',
+                        options: [
+                            { text: 'Sự thoải mái và thoáng mát', value: 'thoai_mai' },
+                            { text: 'Độ bền và dễ bảo quản', value: 'ben' },
+                            { text: 'Giá thành tốt nhất', value: 'gia_re' },
+                            { text: 'Kiểu dáng thời trang, độc đáo', value: 'thoi_trang' },
+                        ]
+                    }
+                ],
+
+                init() {
+                    this.renderQuestions();
+                    this.showStep(this.currentStep);
+                    this.addEventListeners();
+                },
+
+                renderQuestions() {
+                    const container = document.getElementById('steps-container');
+                    container.innerHTML = this.questions.map((q, index) => `
+                        <div id="step-${index}" class="question-card bg-white p-6 md:p-8 rounded-2xl shadow-lg" style="display: none;">
+                            <h3 class="text-xl md:text-2xl font-bold mb-6 text-gray-800">${index + 1}. ${q.title}</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                ${q.options.map(opt => `
+                                    <button class="option-btn w-full text-left p-4 rounded-lg bg-gray-100 hover:bg-gray-200" data-question-id="${q.id}" data-value="${opt.value}">
+                                        ${opt.text}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('');
+                },
+
+                addEventListeners() {
+                    document.querySelectorAll('.option-btn').forEach(button => {
+                        button.addEventListener('click', (e) => this.handleOptionClick(e));
+                    });
+                    document.getElementById('next-btn').addEventListener('click', () => this.navigate(1));
+                    document.getElementById('prev-btn').addEventListener('click', () => this.navigate(-1));
+                    document.getElementById('restart-btn').addEventListener('click', () => this.restart());
+                },
+
+                handleOptionClick(e) {
+                    const { questionId, value } = e.currentTarget.dataset;
+                    this.userAnswers[questionId] = value;
+                    
+                    document.querySelectorAll(`button[data-question-id="${questionId}"]`).forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    e.currentTarget.classList.add('selected');
+
+                    setTimeout(() => {
+                        this.navigate(1);
+                    }, 200);
+                },
+
+                navigate(direction) {
+                    if (direction === 1 && !this.userAnswers[this.questions[this.currentStep].id]) {
+                        // Optional: show an alert or message if you want to force an answer
+                        return;
+                    }
+
+                    const newStep = this.currentStep + direction;
+                    if (newStep >= 0 && newStep < this.questions.length) {
+                        this.showStep(newStep);
+                    } else if (newStep === this.questions.length) {
+                        this.showResults();
+                    }
+                },
+
+                showStep(stepIndex) {
+                    this.currentStep = stepIndex;
+                    document.querySelectorAll('.question-card').forEach((step, index) => {
+                        step.style.display = index === stepIndex ? 'block' : 'none';
+                    });
+                    this.updateProgressBar();
+                    this.updateNavButtons();
+                },
+
+                updateProgressBar() {
+                    const progress = ((this.currentStep + 1) / this.questions.length) * 100;
+                    document.querySelector('.progress-bar-fill').style.width = `${progress}%`;
+                },
+                
+                updateNavButtons() {
+                    document.getElementById('prev-btn').disabled = this.currentStep === 0;
+                    const nextBtn = document.getElementById('next-btn');
+                    if (this.currentStep === this.questions.length - 1) {
+                        nextBtn.textContent = 'Xem kết quả';
+                    } else {
+                        nextBtn.textContent = 'Tiếp theo';
+                    }
+                },
+
+                calculateScores() {
+                    Object.values(this.database).forEach(category => category.forEach(item => item.score = 0));
+
+                    const answers = this.userAnswers;
+                    const { fabrics, designs, colors } = this.database;
+
+                    // Scoring logic based on answers
+                    // Mục đích
+                    if (answers.muc_dich === 'thuong_hieu') {
+                        designs.find(d => d.id === 'polo').score += 3;
+                        designs.find(d => d.id === 'so_mi').score += 2;
+                        fabrics.find(f => f.id === 'ca_sau_65').score += 3;
+                        fabrics.find(f => f.id === 'cotton_100').score += 2;
+                        colors.filter(c => c.group === 'professional').forEach(c => c.score += 2);
+                    }
+                    if (answers.muc_dich === 'su_kien') {
+                        designs.find(d => d.id === 'tshirt').score += 3;
+                        fabrics.find(f => f.id === 'tc').score += 2;
+                        colors.filter(c => c.group === 'energetic').forEach(c => c.score += 3);
+                    }
+
+                    // Đối tượng
+                    if (answers.doi_tuong === 'van_phong') {
+                        designs.find(d => d.id === 'polo').score += 3;
+                        designs.find(d => d.id === 'so_mi').score += 3;
+                        fabrics.find(f => f.id === 'ca_sau_65').score += 2;
+                        fabrics.find(f => f.id === 'cotton_100').score += 2;
+                    }
+                    if (answers.doi_tuong === 'cong_nhan') {
+                        fabrics.find(f => f.id === 'poly').score += 3;
+                        fabrics.find(f => f.id === 'tc').score += 2;
+                    }
+                    if (answers.doi_tuong === 'the_thao') {
+                        fabrics.find(f => f.id === 'vai_me').score += 5;
+                        designs.find(d => d.id === 'tshirt').score += 3;
+                    }
+
+                    // Môi trường
+                    if (answers.moi_truong === 'ngoai_troi_nong' || answers.moi_truong === 'trong_nha_nong') {
+                        fabrics.find(f => f.id === 'cotton_100').score += 3;
+                        fabrics.find(f => f.id === 'vai_me').score += 3;
+                        fabrics.find(f => f.id === 'cafe').score += 2;
+                    }
+                     if (answers.moi_truong === 'trong_nha_lanh') {
+                        fabrics.find(f => f.id === 'cvc').score += 2;
+                        fabrics.find(f => f.id === 'ca_sau_65').score += 2;
+                    }
+
+                    // Phong cách
+                    if (answers.phong_cach === 'chuyen_nghiep') {
+                        designs.find(d => d.id === 'polo').score += 4;
+                        designs.find(d => d.id === 'so_mi').score += 3;
+                        colors.filter(c => c.group === 'professional').forEach(c => c.score += 2);
+                    }
+                    if (answers.phong_cach === 'nang_dong') {
+                        designs.find(d => d.id === 'tshirt').score += 3;
+                        designs.find(d => d.id === 'tay_lo').score += 2;
+                        colors.filter(c => c.group === 'energetic').forEach(c => c.score += 3);
+                    }
+                    if (answers.phong_cach === 'tre_trung') {
+                        designs.find(d => d.id === 'oversized').score += 3;
+                        designs.find(d => d.id === 'tay_lo').score += 3;
+                    }
+
+                    // New: Kiểu áo
+                    if (answers.kieu_ao) {
+                        const preferredDesign = designs.find(d => d.id === answers.kieu_ao);
+                        if (preferredDesign) {
+                            preferredDesign.score += 5; // Strong boost
+                        }
+                    }
+
+                    // New: Màu sắc yêu thích
+                    if (answers.mau_sac_yeu_thich && answers.mau_sac_yeu_thich !== 'none') {
+                        const preferredColor = colors.find(c => c.id === answers.mau_sac_yeu_thich);
+                        if (preferredColor) {
+                            preferredColor.score += 5; // Strong boost
+                        }
+                    }
+
+                    // Ngân sách
+                    if (answers.ngan_sach === 'tiet_kiem') {
+                        fabrics.find(f => f.id === 'poly').score += 3;
+                        fabrics.find(f => f.id === 'tc').score += 4;
+                    }
+                    if (answers.ngan_sach === 'pho_thong') {
+                        fabrics.find(f => f.id === 'cvc').score += 3;
+                        fabrics.find(f => f.id === 'ca_sau_65').score += 2;
+                    }
+                    if (answers.ngan_sach === 'cao_cap') {
+                        fabrics.find(f => f.id === 'cotton_100').score += 3;
+                        fabrics.find(f => f.id === 'cafe').score += 4;
+                    }
+                    
+                    // Ưu tiên
+                    if (answers.uu_tien === 'thoai_mai') {
+                        fabrics.find(f => f.id === 'cotton_100').score += 5;
+                        fabrics.find(f => f.id === 'cvc').score += 3;
+                        fabrics.find(f => f.id === 'cafe').score += 3;
+                    }
+                     if (answers.uu_tien === 'ben') {
+                        fabrics.find(f => f.id === 'poly').score += 4;
+                        fabrics.find(f => f.id === 'tc').score += 3;
+                    }
+                     if (answers.uu_tien === 'gia_re') {
+                        fabrics.find(f => f.id === 'poly').score += 3;
+                        fabrics.find(f => f.id === 'tc').score += 5;
+                    }
+                     if (answers.uu_tien === 'thoi_trang') {
+                        designs.find(d => d.id === 'oversized').score += 3;
+                        designs.find(d => d.id === 'tay_lo').score += 3;
+                    }
+                },
+
+                getTopResults(category, count) {
+                    return [...this.database[category]]
+                        .sort((a, b) => b.score - a.score)
+                        .slice(0, count);
+                },
+
+                showResults() {
+                    this.calculateScores();
+                    const topFabrics = this.getTopResults('fabrics', 2);
+                    const topDesigns = this.getTopResults('designs', 3);
+                    const topColors = this.getTopResults('colors', 3);
+
+                    document.getElementById('wizard').classList.add('hidden');
+                    const resultsContainer = document.getElementById('results-container');
+                    resultsContainer.classList.remove('hidden');
+                    
+                    const resultsContent = document.getElementById('results-content');
+                    resultsContent.innerHTML = `
+                        <div>
+                            <h3 class="text-2xl font-bold mb-4 text-blue-700">Chất Liệu Vải Gợi Ý</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                ${topFabrics.map(f => this.createFabricCard(f)).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-4 text-blue-700">Kiểu Dáng Thiết Kế Gợi Ý</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                ${topDesigns.map(d => this.createDesignCard(d)).join('')}
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-4 text-blue-700">Màu Sắc Gợi Ý</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                ${topColors.map(c => this.createColorCard(c)).join('')}
+                            </div>
+                        </div>
+                    `;
+                },
+
+                createFabricCard(fabric) {
+                    return `
+                        <div class="result-card bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-500">
+                            <h4 class="text-xl font-bold text-gray-900">${fabric.name}</h4>
+                            <p class="text-gray-600 mt-2 mb-4">${fabric.description}</p>
+                            <div class="text-sm">
+                                <p class="font-semibold text-green-600">Ưu điểm: <span class="font-normal text-gray-700">${fabric.pros.join(', ')}</span></p>
+                                <p class="font-semibold text-red-600 mt-1">Nhược điểm: <span class="font-normal text-gray-700">${fabric.cons.join(', ')}</span></p>
+                            </div>
+                        </div>
+                    `;
+                },
+
+                createDesignCard(design) {
+                    return `
+                        <div class="result-card bg-white p-6 rounded-xl shadow-md border-l-4 border-green-500 flex flex-col items-center text-center">
+                            <img src="${design.imageUrl}" alt="${design.name}" class="w-24 h-24 object-contain mb-4 rounded-lg shadow-sm">
+                            <h4 class="text-xl font-bold text-gray-900">${design.name}</h4>
+                            <p class="text-gray-600 mt-2">${design.description}</p>
+                        </div>
+                    `;
+                },
+
+                createColorCard(color) {
+                    const colorMap = {
+                        'xanh_navy': 'bg-blue-900', 'xam': 'bg-gray-500', 'den': 'bg-black', 'trang': 'bg-white border border-gray-300',
+                        'do': 'bg-red-600', 'cam': 'bg-orange-500', 'vang': 'bg-yellow-400',
+                        'xanh_la': 'bg-green-600', 'xanh_da_troi': 'bg-sky-500'
+                    };
+                    return `
+                        <div class="result-card bg-white p-6 rounded-xl shadow-md flex items-center space-x-4 border-l-4 border-yellow-500">
+                            <div class="w-12 h-12 rounded-full ${colorMap[color.id]}"></div>
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-900">${color.name}</h4>
+                                <p class="text-gray-600 text-sm">${color.description}</p>
+                            </div>
+                        </div>
+                    `;
+                },
+                
+                restart() {
+                    this.currentStep = 0;
+                    this.userAnswers = {};
+                    document.getElementById('results-container').classList.add('hidden');
+                    document.getElementById('wizard').classList.remove('hidden');
+                    this.showStep(0);
+                    document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+                }
+            };
+
+            App.init();
+        });
+    </script>
+
+</body>
+</html>
